@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+case $G in site-403) printf 403 ;; site-500) printf 500 ;; site-weg) printf 000; exit 6 ;; *) printf 200 ;; esac

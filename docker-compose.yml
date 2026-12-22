@@ -1,0 +1,47 @@
+# Officium Neurona op één server:  docker compose up -d
+# Zet in .env minstens AUTH_SECRET en APP_URL (zie .env.example).
+#
+# Drie containers: de database, de app (open source) en de tekenaar van het
+# huisje (gesloten programma van Innoworks, werkt met een licentie). De
+# tekenaar is alleen bereikbaar voor de app, niet van buiten.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: neurona
+      POSTGRES_PASSWORD: ${DB_WACHTWOORD:-neurona}
+      POSTGRES_DB: neurona
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U neurona"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build: .
+    image: officium-neurona
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      pand:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgres://neurona:${DB_WACHTWOORD:-neurona}@db:5432/neurona
+      AUTH_SECRET: ${AUTH_SECRET:?zet AUTH_SECRET in .env (openssl rand -base64 32)}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      # Optioneel: alleen wie deze code heeft, kan de eerste beheerder worden.
+      NEURONA_SETUPCODE: ${NEURONA_SETUPCODE:-}
+      PAND_URL: http://pand:4100
+    ports:
+      - "${POORT:-3000}:3000"
+
+  pand:
+    image: ${NEURONA_TEKENAAR_IMAGE:-ghcr.io/innoworksai/officium-tekenaar:0.2}
+    restart: unless-stopped
+    # Geen ports: alleen de app kan hem bereiken, via het interne netwerk.
+
+volumes:
+  data:

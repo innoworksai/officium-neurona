@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Nagespeelde gcloud. $G is het foutgeval, $T de map met de toestand.
+a="$*"; echo "$a" >> "$T/gcloud.log"
+fout() { echo "ERROR: (gcloud) $1" >&2; exit 1; }
+keer() { local n; n=$(( $(cat "$T/n.$1" 2>/dev/null || echo 0) + 1 )); echo $n > "$T/n.$1"; echo $n; }
+heeft() { [[ -e "$T/$1" ]]; }
+case "$a" in
+  "config get-value account") [[ $G == niet-ingelogd ]] && echo "" || echo "directeur@bedrijf.nl" ;;
+  "auth print-access-token") [[ $G == inlog-verlopen ]] && fout "Reauthentication failed. cannot prompt during non-interactive execution."; echo tok ;;
+  "run deploy --help") [[ $G == oude-gcloud ]] || echo "--[no-]invoker-iam-check" ;;
+  "projects list"*) heeft project && cat "$T/project" ;;
+  "projects describe"*lifecycleState*) if [[ $G == prullenbak && $a == *"describe neurona-proef "* ]]; then echo DELETE_REQUESTED; else heeft project && grep -qx "$3" "$T/project" && echo ACTIVE || exit 1; fi ;;
+  "projects describe"*projectNumber*) echo 123456789 ;;
+  "projects create"*)
+    case $G in
+      naam-bezet) [[ $3 == neurona-proef ]] && fout "Project creation failed. The project ID you specified is already in use by another project." ;;
+      voorwaarden) fout "Operation failed: Callers must accept Terms of Service" ;;
+      projectlimiet) fout "RESOURCE_EXHAUSTED: The project cannot be created because you have exceeded your allotted project quota." ;;
+      geen-rechten) fout "PERMISSION_DENIED: The caller does not have permission" ;;
+      netwerk) fout "There was a problem refreshing: Could not resolve host: cloudresourcemanager.googleapis.com" ;;
+    esac; echo "$3" > "$T/project" ;;
+  "projects delete"*) rm -f "$T/project"; echo x > "$T/verwijderd" ;;
+  "projects add-iam-policy-binding"*) [[ $G == traag && $(keer iam) -lt 3 ]] && fout "INVALID_ARGUMENT: Service account neurona-app does not exist."; true ;;
+  "billing accounts list"*)
+    case $G in geen-facturering) ;; factuur-dicht) echo "AAA-111,False,Mijn factuur" ;; meer-facturen) printf 'AAA-111,True,Klant A\nBBB-222,True,Klant B\nCCC-333,False,Oud\n' ;; factuur-rechten) fout "PERMISSION_DENIED: The caller does not have permission" ;; *) echo "AAA-111,True,Mijn bedrijf, BV" ;; esac ;;
+  "billing projects describe"*) heeft gekoppeld && [[ $G != factuur-blijft-uit ]] && echo True || echo False ;;
+  "billing projects link"*) [[ $G == factuurlimiet ]] && fout "FAILED_PRECONDITION: Cloud billing quota exceeded: https://support.google.com/code/contact/billing_quota_increase"; echo "$a" > "$T/gekoppeld" ;;
+  "services enable"*) [[ $G == traag && $(keer svc) -lt 3 ]] && fout "FAILED_PRECONDITION: Billing account for project '123' is not found, try again"; [[ $G == facturering-weg ]] && fout "UREQ_PROJECT_BILLING_NOT_FOUND: Billing account for project '123' is not found. Billing must be enabled for activation of service(s)"; true ;;
+  "services list"*) printf 'run.googleapis.com\n' ;;
+  "sql instances describe"*state*)
+    heeft sql || exit 1
+    case $G in db-mislukt) echo FAILED ;; db-stil) echo SUSPENDED ;; traag|onderbroken) [[ $(keer sql) -lt 5 ]] && echo PENDING_CREATE || echo RUNNABLE ;; db-eeuwig) echo PENDING_CREATE ;; *) echo RUNNABLE ;; esac ;;
+  "sql instances describe"*connectionName*) echo "p:europe-west4:neurona-db" ;;
+  "sql instances create"*) [[ $G == regel ]] && fout "HTTPError 412: Organization Policy check failure: the external IP of this instance violates the constraints/sql.restrictPublicIp enforced at the 123 project."; [[ $G == onderbroken ]] && { touch "$T/sql"; fout "Operation is taking longer than expected"; }; touch "$T/sql" ;;
+  "sql databases describe"*) heeft db ;;
+  "sql databases create"*) touch "$T/db" ;;
+  "sql users list"*) heeft gebruiker && echo neurona || true ;;
+  "sql users create"*) touch "$T/gebruiker" ;;
+  "sql users set-password"*) ;;
+  "secrets describe"*) heeft "s.$3" ;;
+  "secrets create"*) touch "$T/s.$3" ;;
+  "secrets versions add"*) f="${a#*--data-file=}"; cp "${f%% *}" "$T/v.$4"; echo "$4" >> "$T/versies" ;;
+  "secrets versions access"*) n="${a#*--secret=}"; cat "$T/v.$n" 2>/dev/null || exit 1 ;;
+  "iam service-accounts describe"*) heeft sa ;;
+  "iam service-accounts create"*) touch "$T/sa" ;;
+  "run services describe"*json*) heeft app && printf '{\n "name": "APP_URL",\n "value": "%s"\n}\n' "$(cat "$T/appurl")" || exit 1 ;;
+  "run services describe"*) heeft app && echo "https://x.run.app" || exit 1 ;;
+  "run deploy"*)
+    case $G in
+      image-weg) fout "Image 'ghcr.io/innoworksai/officium-neurona:latest' not found." ;;
+      app-start-niet) fout "Revision 'officium-neurona-00001' is not ready and cannot serve traffic. The user-provided container failed to start and listen on the port defined provided by the PORT=3000" ;;
+      invoker-regel) [[ $a == *--no-invoker-iam-check* ]] && fout "Constraint constraints/run.managed.requireInvokerIam violated" ;;
+      geheim-traag) [[ $(keer dep) -lt 3 ]] && fout "Permission denied on secret: projects/1/secrets/neurona-database-url for Revision service account" ;;
+    esac
+    [[ $a == *"APP_URL="* ]] && [[ -e $T/appurl ]] || { u="${a#*APP_URL=}"; echo "${u%% *}" > "$T/appurl"; }; echo "$a" > "$T/app" ;;
+  *) echo "NEP-GCLOUD KENT DIT NIET: $a" >&2; echo "$a" >> "$T/onbekend"; exit 1 ;;
+esac

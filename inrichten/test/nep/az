@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Nagespeelde az. $G is het foutgeval, $T de map met de toestand.
+a="$*"; echo "$a" >> "$T/az.log"
+fout() { echo "ERROR: $1" >&2; exit 1; }
+keer() { local n; n=$(( $(cat "$T/n.$1" 2>/dev/null || echo 0) + 1 )); echo $n > "$T/n.$1"; echo $n; }
+heeft() { [[ -e "$T/$1" ]]; }
+na() { local v="$1"; shift; while (($#)); do [[ $1 == "$v" ]] && { echo "$2"; return; }; shift; done; }
+case "$a" in
+  "account list --query"*) [[ $G == niet-ingelogd ]] && fout "Please run 'az login' to setup account."; echo id ;;
+  "account list --all"*)
+    case $G in geen-abonnement) ;; proef-op) printf 'S1\tDisabled\tGratis proef\n' ;; gewaarschuwd) printf 'S1\tWarned\tBedrijf\n' ;; achterstand) printf 'S1\tPastDue\tBedrijf\n' ;; meer-abonnementen) printf 'S1\tEnabled\tKlant A\nS2\tEnabled\tKlant B\nS3\tDisabled\tOud\n' ;; *) printf 'S1\tEnabled\tBedrijf BV\n' ;; esac ;;
+  "extension"*) ;;
+  "rest"*) [[ $G == proef ]] && echo FreeTrial_2014-09-01 || echo PayAsYouGo_2014-09-01 ;;
+  "group exists"*) heeft rg && echo true || echo false ;;
+  "group create"*) [[ $G == geen-rechten ]] && fout "(AuthorizationFailed) The client does not have authorization to perform action 'Microsoft.Resources/subscriptions/resourcegroups/write'"; [[ $G == regel ]] && fout "(RequestDisallowedByPolicy) Resource 'rg-neurona-proef' was disallowed by policy."; [[ $G == inlog-verlopen ]] && fout "AADSTS700082: The refresh token has expired due to inactivity."; touch "$T/rg" ;;
+  "group delete"*) rm -f "$T"/rg "$T"/pg "$T"/app; touch "$T/verwijderd" ;;
+  "provider register"*) ;;
+  "postgres flexible-server list "*) heeft pg && cat "$T/pg" || true ;;
+  "postgres flexible-server show"*state*) heeft pg || exit 1; case $G in db-stil) echo Disabled ;; db-uit) heeft gestart && echo Ready || echo Stopped ;; traag) [[ $(keer pg) -lt 4 ]] && echo Provisioning || echo Ready ;; *) echo Ready ;; esac ;;
+  "postgres flexible-server show"*location*) cat "$T/regio" ;;
+  "postgres flexible-server start"*) touch "$T/gestart" ;;
+  "postgres flexible-server create"*)
+    l="$(na -l "$@")"
+    case $G in
+      regio-dicht) [[ $l == westeurope || $l == northeurope ]] && fout "Your subscription does not have access to create a server in the selected region." ;;
+      alle-regios-dicht) fout "The location is restricted from provisioning in this region. Please choose a different region." ;;
+      limiet) fout "Operation could not be completed as it results in exceeding approved standardBSFamily Cores quota." ;;
+    esac; na -n "$@" > "$T/pg"; echo "$l" > "$T/regio"; na --admin-password "$@" > "$T/ww" ;;
+  "postgres flexible-server update"*) na --admin-password "$@" > "$T/ww" ;;
+  "postgres flexible-server parameter set"*) na --value "$@" > "$T/ext" ;;
+  "postgres flexible-server db show"*) heeft db ;;
+  "postgres flexible-server db create"*) touch "$T/db" ;;
+  "containerapp env show"*id*) heeft env && echo "/subscriptions/S1/env" || exit 1 ;;
+  "containerapp env show"*defaultDomain*) echo "zee.westeurope.azurecontainerapps.io" ;;
+  "containerapp env show"*) heeft env ;;
+  "containerapp env create"*) [[ $G == omgeving-limiet ]] && fout "(MaxNumberOfRegionalEnvironmentsInSubExceeded) The subscription cannot have more than 1 Container App Environments in West Europe."; touch "$T/env" ;;
+  "containerapp secret show"*) heeft app || exit 1; n="$(na --secret-name "$@")"; sed -n "s/.*name: $n, value: \"\(.*\)\" }/\1/p" "$T/app" ;;
+  "containerapp show"*APP_URL*) heeft app || exit 1; if [[ -e $T/eigen ]]; then cat "$T/eigen"; else sed -n 's/.*name: APP_URL, value: "\(.*\)" }/\1/p' "$T/app"; fi ;;
+  "containerapp show"*fqdn*) heeft app && echo officium-neurona.zee.westeurope.azurecontainerapps.io || exit 1 ;;
+  "containerapp show"*) heeft app ;;
+  "containerapp create"*|"containerapp update"*) [[ $G == image-weg ]] && fout "(InvalidParameterValueInContainerTemplate) The following field(s) are either invalid or missing. Field 'template.containers.app.image' is invalid: GET https: MANIFEST_UNKNOWN"; cp "$(na --yaml "$@")" "$T/app"; stat -f %Lp "$(na --yaml "$@")" > "$T/yamlrechten" 2>/dev/null || stat -c %a "$(na --yaml "$@")" > "$T/yamlrechten" ;;
+  *) echo "NEP-AZ KENT DIT NIET: $a" >&2; echo "$a" >> "$T/onbekend"; exit 1 ;;
+esac
