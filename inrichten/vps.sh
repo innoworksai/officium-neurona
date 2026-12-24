@@ -25,7 +25,7 @@ set -euo pipefail
 
 MAP="${NEURONA_MAP:-/opt/officium-neurona}"
 APP_IMAGE="${NEURONA_APP_IMAGE:-ghcr.io/innoworksai/officium-neurona:latest}"
-TEKENAAR_IMAGE="${NEURONA_TEKENAAR_IMAGE:-ghcr.io/innoworksai/officium-tekenaar:0.2}"
+TEKENAAR_IMAGE="${NEURONA_TEKENAAR_IMAGE:-ghcr.io/innoworksai/officium-huisje:0.3}"
 CONTROLEER=false
 DOMEIN=""
 for a in "$@"; do

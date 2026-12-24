@@ -14,7 +14,7 @@ de app, de database en de tekenaar. Hij hoeft niets in te vullen.
 ## Het sjabloon maken (eenmalig, Innoworks)
 
 Eerst moeten de repo `innoworksai/officium-neurona` en de image
-`ghcr.io/innoworksai/officium-tekenaar:0.2` openbaar staan.
+`ghcr.io/innoworksai/officium-huisje:0.3` openbaar staan.
 
 Railway → Workspace settings → Templates → **New Template**, en voeg drie diensten toe:
 
@@ -22,7 +22,7 @@ Railway → Workspace settings → Templates → **New Template**, en voeg drie 
 Kies de standaard Postgres van Railway. Niets aanpassen.
 
 ### 2. `tekenaar`
-Bron: Docker Image `ghcr.io/innoworksai/officium-tekenaar:0.2`. Geen publiek adres.
+Bron: Docker Image `ghcr.io/innoworksai/officium-huisje:0.3`. Geen publiek adres.
 
 | Variabele | Waarde |
 |---|---|

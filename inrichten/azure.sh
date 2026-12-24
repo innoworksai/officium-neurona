@@ -44,7 +44,7 @@ RG="rg-neurona-${KORT}"; OMGEVING="neurona-omgeving"; APP="officium-neurona"; DB
 # niet, dan probeert het script de volgende. Allemaal binnen de EU.
 REGIOS="${REGIO:-westeurope northeurope swedencentral germanywestcentral francecentral}"
 APP_IMAGE="${NEURONA_APP_IMAGE:-ghcr.io/innoworksai/officium-neurona:latest}"
-TEKENAAR_IMAGE="${NEURONA_TEKENAAR_IMAGE:-ghcr.io/innoworksai/officium-tekenaar:0.2}"
+TEKENAAR_IMAGE="${NEURONA_TEKENAAR_IMAGE:-ghcr.io/innoworksai/officium-huisje:0.3}"
 LOG="$(mktemp "${TMPDIR:-/tmp}/neurona-azure.XXXXXX")"
 PAUZE="${NEURONA_PAUZE:-5}"
 PORTAL="https://portal.azure.com"

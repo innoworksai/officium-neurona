@@ -39,7 +39,7 @@ services:
       - "${POORT:-3000}:3000"
 
   pand:
-    image: ${NEURONA_TEKENAAR_IMAGE:-ghcr.io/innoworksai/officium-tekenaar:0.2}
+    image: ${NEURONA_TEKENAAR_IMAGE:-ghcr.io/innoworksai/officium-huisje:0.3}
     restart: unless-stopped
     # Geen ports: alleen de app kan hem bereiken, via het interne netwerk.
 

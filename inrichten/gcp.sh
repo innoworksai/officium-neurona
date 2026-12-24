@@ -45,7 +45,7 @@ KORT=$(printf '%s' "$BEDRIJF" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-' | 
 SQL="neurona-db"; DB="neurona"; DB_GEBRUIKER="neurona"; SA="neurona-app"; DIENST="officium-neurona"
 SQL_TIER="${NEURONA_SQL_TIER:-db-f1-micro}"
 APP_IMAGE="${NEURONA_APP_IMAGE:-ghcr.io/innoworksai/officium-neurona:latest}"
-TEKENAAR_IMAGE="${NEURONA_TEKENAAR_IMAGE:-ghcr.io/innoworksai/officium-tekenaar:0.2}"
+TEKENAAR_IMAGE="${NEURONA_TEKENAAR_IMAGE:-ghcr.io/innoworksai/officium-huisje:0.3}"
 PROJECT="${NEURONA_PROJECT:-}"
 LOG="$(mktemp "${TMPDIR:-/tmp}/neurona-gcp.XXXXXX")"
 PAUZE="${NEURONA_PAUZE:-5}"        # seconden tussen pogingen
