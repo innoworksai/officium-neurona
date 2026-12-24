@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { veiligTerugadres } from "@/lib/auth/terugadres";
 import { systemDb } from "@/lib/db";
 import { oauthClients } from "@/lib/db/schema";
 
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "invalid_request" }, { status: 400, headers: CORS });
   }
   const redirectUris = Array.isArray(body.redirect_uris) ? body.redirect_uris.filter((u) => typeof u === "string") : [];
-  if (redirectUris.length === 0)
+  if (redirectUris.length === 0 || !redirectUris.every(veiligTerugadres))
     return Response.json({ error: "invalid_redirect_uri" }, { status: 400, headers: CORS });
 
   const clientId = `neurona_${randomBytes(16).toString("hex")}`;

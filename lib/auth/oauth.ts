@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { appAdres } from "@/lib/adres";
+import { veiligTerugadres } from "./terugadres";
 import { systemDb } from "@/lib/db";
 import { oauthClients } from "@/lib/db/schema";
 
@@ -10,7 +11,7 @@ export async function getClient(clientId: string) {
 }
 
 export function redirectUriAllowed(client: { redirectUris: string[] }, uri: string): boolean {
-  return client.redirectUris.includes(uri);
+  return client.redirectUris.includes(uri) && veiligTerugadres(uri);
 }
 
 /** Best-effort client classification from its registered name. */
